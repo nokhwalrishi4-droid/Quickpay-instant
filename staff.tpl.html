@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/>
+<meta name="theme-color" content="#060A14"/>
+<title>RaptorPay Staff Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 Inter,system-ui,sans-serif;background:#F3F5FB;color:#111827}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:#060A14;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header .logo{width:132px;height:36px;background:url(__WORD__) left center/contain no-repeat}
+header .tag{font-size:10px;font-weight:800;letter-spacing:.14em;padding:3px 9px;border-radius:99px;background:#F5B830;color:#1a1200}
+header button{margin-left:auto}
+main{max-width:760px;margin:0 auto;padding:14px 12px 60px}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:18px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:16px}
+.hero{color:#fff;border:0;background:linear-gradient(135deg,#050816,#0B1437 55%,#3730A3)}
+.hero b{display:block;font-size:20px}
+.muted{color:#6B7280;font-size:12.5px}.hero .muted{color:#A5B4FC}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #D1D5DB;border-radius:12px;background:#fff;color:#111827;margin-bottom:9px}
+button,.btn{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,#2563EB,#4F46E5);color:#fff}
+button:disabled{opacity:.55}
+button.alt{background:#EEF2FF;color:#3730A3}button.bad{background:#FEE2E2;color:#B91C1C}
+button.wide{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1;min-width:0}
+nav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+nav button{white-space:nowrap;background:#fff;color:#374151;border:1px solid #E5E7EB}
+nav button.on{background:#111827;color:#fff;border-color:#111827}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stats .card{margin:0}.stats small{display:block;color:#6B7280;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.stats b{font-size:22px}
+.item{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:11px 0;border-top:1px solid #F1F5F9}
+.item:first-child{border-top:0}.item>div{min-width:0;overflow-wrap:anywhere}.item .r{text-align:right;flex:none}
+.pill{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:#FEF3C7;color:#92400E}
+.pill.success,.pill.active,.pill.approved,.pill.completed{background:#DCFCE7;color:#166534}
+.pill.failed,.pill.rejected,.pill.disabled{background:#FEE2E2;color:#991B1B}
+.msg{padding:10px 12px;border-radius:12px;background:#FEF2F2;color:#B91C1C;font-weight:600;font-size:13px;margin-bottom:10px}
+.msg.ok{background:#ECFDF5;color:#047857}
+label.chk{display:flex;gap:10px;align-items:center;margin-bottom:10px}label.chk input{width:auto;margin:0}
+.chat{max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.chat div{max-width:82%;padding:8px 12px;border-radius:14px;background:#F1F5F9;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat div.me{align-self:flex-end;background:#DBEAFE}.chat img{max-width:100%;border-radius:10px;display:block}
+code{display:block;background:#0B1220;color:#E2E8F0;border-radius:12px;padding:12px;overflow-wrap:anywhere;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header><div class="logo" role="img" aria-label="RaptorPay"></div><span class="tag">STAFF</span><button type="button" class="alt" id="logout" hidden>Log out</button></header>
+<main>
+  <div id="flash" class="msg" role="alert" hidden></div>
+  <div id="boot" class="card">Loading…</div>
+
+  <section id="login" hidden>
+    <div class="card">
+      <h2>Staff login</h2>
+      <p class="muted">Log in with your own RaptorPay account. New here? <a href="./">Create your account in the main app</a> first.</p>
+      <button type="button" class="wide" id="google">Continue with Google</button>
+      <p class="muted" style="text-align:center">or</p>
+      <input id="email" type="email" placeholder="Email" autocomplete="username"/>
+      <input id="pass" type="password" placeholder="Password" autocomplete="current-password"/>
+      <button type="button" class="wide alt" id="emailGo">Log in with email</button>
+    </div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="card hero" id="who" hidden></div>
+    <select id="pick" hidden aria-label="Choose workplace"></select>
+    <nav id="tabs"></nav>
+    <div id="view"></div>
+    <div class="card" id="joinCard">
+      <h2>Join with a staff code</h2>
+      <input id="jCode" placeholder="QPS-XXXXXX" maxlength="12" autocapitalize="characters" autocomplete="off"/>
+      <input id="jPin" placeholder="6-digit PIN" maxlength="6" inputmode="numeric" autocomplete="off"/>
+      <button type="button" class="wide" id="jGo">Join</button>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+const V = 'https://www.gstatic.com/firebasejs/10.7.1/';
+const firebaseConfig = __CONFIG__;
+const THEMES = __THEMES__, ANIMS = __ANIMS__, SKINS = __SKINS__, FONTS = __FONTS__, DEFAULT_PLANS = __PLANS__;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = n => Math.round(n * 100) / 100;
+const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const when = t => t ? new Date(t).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
+const monthKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1); };
+const DAY = 864e5;
+function flash(text, ok) { const f = $('flash'); f.textContent = text || ''; f.className = 'msg' + (ok ? ' ok' : ''); f.hidden = !text; if (text) window.scrollTo({ top: 0, behavior: 'smooth' }); }
+const why = e => /permission/i.test(String(e && (e.code || e.message))) ? 'The database refused this. Ask the owner to check the Firebase rules.' : String((e && e.message) || e).slice(0, 140);
+
+let FB;
+try {
+  if (window.__TEST_FB) FB = window.__TEST_FB;
+  else {
+    const [A, U, D] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-database.js')]);
+    const app = A.initializeApp(firebaseConfig), auth = U.getAuth(app);
+    try { await U.setPersistence(auth, U.browserLocalPersistence); } catch (e) {}
+    const google = new U.GoogleAuthProvider(); google.setCustomParameters({ prompt: 'select_account' });
+    FB = Object.assign({ auth, db: D.getDatabase(app) }, D, {
+      onAuth: cb => U.onAuthStateChanged(auth, cb),
+      google: async () => { try { await U.signInWithPopup(auth, google); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request', 'auth/web-storage-unsupported'].includes(e.code)) await U.signInWithRedirect(auth, google); else throw e; } },
+      email: (e, p) => U.signInWithEmailAndPassword(auth, e, p),
+      signOut: () => U.signOut(auth)
+    });
+  }
+} catch (e) { $('boot').textContent = 'Could not load. Check your internet connection and reload.'; throw e; }
+
+const R = p => FB.ref(FB.db, p);
+const val = async p => { const s = await FB.get(R(p)); return s.exists() ? s.val() : null; };
+const newKey = p => FB.push(R(p)).key;
+
+/* S.m = the membership in use; S.inv = live copy of what the owner allows */
+const S = { me: null, list: {}, code: null, inv: null, tab: null, offs: [], tabOffs: [] };
+const TABS = [['dash', 'Dashboard'], ['tx', 'Transactions'], ['links', 'Payment links'], ['wallet', 'Wallet'], ['wd', 'Withdraw'], ['export', 'Reports'], ['custom', 'Customize'], ['dev', 'Developer'], ['support', 'Support']];
+const blocked = i => !i ? 'Your access was removed by the owner.' : i.status !== 'active' ? 'Your access is suspended by the owner.' : i.expiresAt && i.expiresAt < Date.now() ? 'Your access has expired.' : '';
+const can = k => !blocked(S.inv) && !!(S.inv.perms && S.inv.perms[k]);
+const owner = () => S.inv.ownerUid;
+
+/* checked again, straight from the database, before every change */
+async function guard(perm) {
+  const code = S.code, [i, j] = await Promise.all([val('staffInvites/' + code), val('staffJoins/' + code)]);
+  if (blocked(i)) throw new Error(blocked(i));
+  if (!j || j.uid !== S.me.uid) throw new Error('Your access was removed by the owner.');
+  if (!(i.perms && i.perms[perm])) throw new Error('The owner has not given you this permission.');
+  S.inv = i; return i;
+}
+async function tellOwner(title, message) {
+  const o = owner(), id = newKey('notifications/' + o);
+  try { await FB.set(R('notifications/' + o + '/' + id), { id, type: 'general', title, message: (S.inv.staffName || 'Staff') + ' ' + message, isRead: false, createdAt: Date.now() }); } catch (e) {}
+}
+async function byUser(coll, uid) {
+  let s;
+  try { s = await FB.get(FB.query(R(coll), FB.orderByChild('userId'), FB.equalTo(String(uid)))); }
+  catch (e) { if (!/index not defined/i.test(String(e.message))) throw e; s = await FB.get(R(coll)); }
+  const out = []; if (s.exists()) s.forEach(c => { const v = c.val(); if (v && v.userId === uid) out.push(v); });
+  return out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+const payments = async () => (await byUser('orders', owner())).filter(o => ['payment', 'api', 'wallet_topup'].includes(o.type));
+const cfg = async () => { try { return (await val('config')) || {}; } catch (e) { return {}; } };
+const asList = x => x ? (Array.isArray(x) ? x : Object.values(x)).filter(Boolean) : null;
+
+/* owner's plan, same rules as the main app */
+async function ownerPlan() {
+  const o = owner(), [c, sub, role] = await Promise.all([cfg(), val('users/' + o + '/subscription'), val('users/' + o + '/role').catch(() => null)]);
+  const plans = (asList(c.plans) || DEFAULT_PLANS).slice().sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  let id = (sub && sub.planId) || 'blaze'; if (sub && sub.endDate && Date.now() > sub.endDate) id = 'blaze';
+  let plan = plans.find(p => p.id === id) || plans[0]; const admin = role === 'admin';
+  if (admin) plan = Object.assign({}, plan, { paymentLinksPerMonth: -1, linkExpiryDays: -1, withdrawalCount: 9999, commissionPercent: 0 });
+  const idx = plans.findIndex(p => p.id === id), lims = asList(c.payThemeLimits) || [2, 4, 6, 12];
+  const themeLimit = admin || (idx >= 0 && (idx >= plans.length - 1 || lims[idx] === undefined)) ? THEMES.length : Math.min(THEMES.length, Number(lims[idx < 0 ? 0 : idx]) || 2);
+  return { plan, id, sub: sub || {}, themeLimit, fontOk: admin || (asList(c.fontPlans) || ['developer']).includes(id), skinOk: admin || (asList(c.skinPlans) || __SKINPLANS__).includes(id) };
+}
+async function ownerLook() {
+  const o = owner(), keys = ['checkoutTheme', 'checkoutThemeColor', 'payAnim', 'payFont', 'paySound', 'payVoice', 'payConfetti', 'paySkin', 'store'];
+  const u = {}; await Promise.all(keys.map(async k => { u[k] = await val('users/' + o + '/' + k); })); return u;
+}
+function fxOf(u) { const b = v => v === null || v === undefined ? true : !!v; return { anim: ANIMS.some(a => a.id === u.payAnim) ? u.payAnim : 'classic', font: u.payFont || '', sound: b(u.paySound), voice: b(u.payVoice), confetti: b(u.payConfetti), skin: SKINS.some(s => s.id === u.paySkin) ? u.paySkin : 'default' }; }
+
+const list = (rows, empty) => rows.length ? rows.join('') : '<div class="muted">' + empty + '</div>';
+const txRow = o => `<div class="item"><div><b>${esc(String(o.remark || 'Payment').split('|')[0])}</b><div class="muted">${esc(o.orderId)} · ${when(o.createdAt)}${o.isTest ? ' · TEST' : ''}</div></div><div class="r"><b>${inr(o.payAmount || o.amount)}</b><br><span class="pill ${esc(o.status)}">${esc(o.status)}</span></div></div>`;
+
+const VIEWS = {
+  async dash(v) {
+    const [tx, links] = await Promise.all([payments(), can('links') ? byUser('paymentLinks', owner()) : null]);
+    const real = tx.filter(o => !o.isTest), ok = real.filter(o => o.status === 'success'), sum = a => a.reduce((s, o) => s + Number(o.payAmount || o.amount || 0), 0);
+    const now = new Date(), at = o => new Date(o.approvedAt || o.createdAt);
+    const today = ok.filter(o => at(o).toDateString() === now.toDateString()), month = ok.filter(o => at(o).getMonth() === now.getMonth() && at(o).getFullYear() === now.getFullYear());
+    const stat = (k, x) => `<div class="card"><small>${k}</small><b>${x}</b></div>`;
+    v(`<div class="stats">${stat('Today', inr(sum(today)))}${stat('This month', inr(sum(month)))}${stat('Total received', inr(sum(ok)))}${stat('Success rate', real.length ? Math.round(ok.length / real.length * 100) + '%' : '—')}${stat('Successful payments', ok.length)}${links ? stat('Payment links', links.length) : ''}</div>
+      <div class="card"><h2>Recent payments</h2>${list(real.slice(0, 5).map(txRow), 'No payments yet.')}</div>`);
+  },
+  async tx(v) {
+    const tx = await payments();
+    v(`<div class="card"><h2>Transactions</h2><div class="row"><input class="grow" id="txQ" placeholder="Search order ID or note"/><select id="txS" style="width:auto"><option value="">All</option><option value="success">Success</option><option value="pending">Pending</option><option value="verifying">Verifying</option><option value="failed">Failed</option></select></div><div id="txL"></div></div>`);
+    const draw = () => { const q = $('txQ').value.toLowerCase(), s = $('txS').value; $('txL').innerHTML = list(tx.filter(o => (!s || o.status === s) && (!q || (o.orderId + ' ' + (o.remark || '')).toLowerCase().includes(q))).slice(0, 200).map(txRow), 'Nothing found.'); };
+    $('txQ').oninput = draw; $('txS').onchange = draw; draw();
+  },
+  async links(v) {
+    const [links, P] = await Promise.all([byUser('paymentLinks', owner()), ownerPlan()]);
+    const base = location.href.split(/[?#]/)[0].replace(/\/[^\/]*$/, ''), url = id => base + '/pay.html?id=' + encodeURIComponent(id);
+    const max = P.plan.linkExpiryDays, days = [1, 7, 30, 90, -1].filter(d => max === -1 || (d !== -1 && d <= max));
+    v(`<div class="card"><h2>Create payment link</h2><input id="lT" maxlength="80" placeholder="Title"/><input id="lA" type="number" min="1" max="2000" inputmode="decimal" placeholder="Amount (₹1 – ₹2,000)"/><input id="lD" maxlength="200" placeholder="Description (optional)"/><select id="lE">${days.map(d => `<option value="${d}">${d === -1 ? 'Never expires' : 'Expires in ' + d + ' day(s)'}</option>`).join('')}</select><button type="button" class="wide" id="lGo">Create link</button>${S.inv.dailyLinks ? `<div class="muted">Your limit: ${esc(S.inv.dailyLinks)} link(s) per day.</div>` : ''}</div>
+      <div class="card"><h2>Links (${links.length})</h2>${list(links.map(l => `<div class="item"><div><b>${esc(l.title)}</b> <span class="pill ${esc(l.status)}">${esc(l.status)}</span><div class="muted">${inr(l.amount)} · ${l.paymentCount || 0} paid · ${inr(l.totalCollected)}</div><div class="row" style="margin-top:8px"><button type="button" class="alt" data-copy="${esc(url(l.id))}">Copy</button><button type="button" class="alt" data-edit="${esc(l.id)}">Edit</button><button type="button" class="alt" data-tog="${esc(l.id)}">${l.status === 'active' ? 'Disable' : 'Enable'}</button><button type="button" class="bad" data-del="${esc(l.id)}">Delete</button></div></div></div>`), 'No links yet.')}</div>`);
+    const checked = (t, a) => { if (!t) throw new Error('Enter a title.'); if (!(a >= 1 && a <= 2000)) throw new Error('Amount must be ₹1 to ₹2,000.'); };
+    $('lGo').onclick = e => run(e.target, async () => {
+      await guard('links');
+      const title = $('lT').value.trim(), amount = r2(parseFloat($('lA').value)), d = parseInt($('lE').value, 10); checked(title, amount);
+      const o = owner(), now = await byUser('paymentLinks', o), start = new Date().setHours(0, 0, 0, 0);
+      if (S.inv.dailyLinks && now.filter(l => l.createdByStaff === S.code && l.createdAt >= start).length >= S.inv.dailyLinks) throw new Error('You have reached your daily link limit.');
+      const Q = await ownerPlan(); if (Q.plan.linkExpiryDays !== -1 && (d === -1 || d > Q.plan.linkExpiryDays)) throw new Error('This expiry is not allowed on the owner’s plan.');
+      const u = await ownerLook(), fx = fxOf(u); if (!Q.fontOk) fx.font = ''; if (!Q.skinOk) fx.skin = 'default';
+      const ti = THEMES.findIndex(t => t.id === u.checkoutTheme), theme = ti >= 0 && ti < Q.themeLimit ? u.checkoutTheme : 'classic';
+      const st = u.store || {}, logo = /^https:\/\/[^\s"'<>]+$/i.test(st.logoUrl || '') ? st.logoUrl : '';
+      let full = false;
+      await FB.runTransaction(R('users/' + o + '/subscription'), c => {
+        full = false; const s = Object.assign({ planId: 'blaze' }, c || {}), used = s.linksMonthKey === monthKey() ? (s.linksUsed || 0) : 0;
+        if (c && Q.plan.paymentLinksPerMonth !== -1 && used >= Q.plan.paymentLinksPerMonth) { full = true; return; }
+        s.linksMonthKey = monthKey(); s.linksUsed = used + 1; return s;
+      });
+      if (full) throw new Error('The owner’s monthly link limit is reached.');
+      const id = newKey('paymentLinks');
+      await FB.set(R('paymentLinks/' + id), Object.assign({ id, userId: o, theme, themeColor: theme === 'custom' ? (u.checkoutThemeColor || '') : '' }, fx, { title, amount, description: $('lD').value.trim(), redirectUrl: '', status: 'active', expiresAt: d === -1 ? null : Date.now() + d * DAY, createdAt: Date.now(), paymentCount: 0, totalCollected: 0, maxBuyers: 0, successCode: '', storeLogo: logo, storeName: String(st.storeName || '').slice(0, 40), createdByStaff: S.code, createdByName: S.inv.staffName || '' }));
+      await tellOwner('Staff created a payment link', 'created "' + title + '" for ' + inr(amount) + '.');
+      await show('links'); flash('Link created.', true);
+    });
+    $('view').querySelectorAll('[data-edit],[data-tog],[data-del]').forEach(b => b.onclick = () => run(b, async () => {
+      await guard('links');
+      const id = b.dataset.edit || b.dataset.tog || b.dataset.del, l = await val('paymentLinks/' + id);
+      if (!l || l.userId !== owner()) throw new Error('Link not found.');
+      if (b.dataset.edit) {
+        const t = prompt('Title', l.title); if (t === null) return; const a = prompt('Amount (₹)', l.amount); if (a === null) return;
+        const amount = r2(parseFloat(a)); checked(t.trim(), amount);
+        await FB.update(R('paymentLinks/' + id), { title: t.trim().slice(0, 80), amount }); await tellOwner('Staff edited a payment link', 'edited "' + t.trim() + '" (' + inr(amount) + ').');
+      } else if (b.dataset.tog) {
+        const status = l.status === 'active' ? 'disabled' : 'active';
+        await FB.update(R('paymentLinks/' + id), { status }); await tellOwner('Staff changed a payment link', 'set "' + l.title + '" to ' + status + '.');
+      } else {
+        if (!confirm('Delete "' + l.title + '"?')) return;
+        await FB.remove(R('paymentLinks/' + id)); await tellOwner('Staff deleted a payment link', 'deleted "' + l.title + '".');
+      }
+      await show('links');
+    }));
+  },
+  async wallet(v) {
+    v('<div class="stats" id="wB"></div>');
+    S.tabOffs.push(FB.onValue(R('users/' + owner() + '/wallet'), s => { const w = s.val() || {}; if ($('wB')) $('wB').innerHTML = `<div class="card"><small>Raptor Cash</small><b>${inr(w.balance)}</b></div><div class="card"><small>Raptor Bonus</small><b>${inr(w.bonusBalance)}</b></div>`; }, e => flash(why(e))));
+  },
+  async wd(v) {
+    const [P, mine] = await Promise.all([ownerPlan(), byUser('withdrawals', owner())]), p = P.plan;
+    v(`<div class="card"><h2>Request withdrawal</h2><div class="muted">Minimum ₹100 · fee ${esc(p.commissionPercent)}% · ${esc(p.withdrawalCount)} per ${esc(p.withdrawalPeriod)}</div><input id="wA" type="number" min="100" inputmode="decimal" placeholder="Amount"/><select id="wM"><option value="upi">UPI</option><option value="bank">Bank account</option></select><div id="wU"><input id="wUpi" placeholder="UPI ID"/><input id="wUn" placeholder="UPI holder name"/></div><div id="wBk" hidden><input id="wAc" inputmode="numeric" placeholder="Account number"/><input id="wIf" placeholder="IFSC code"/><input id="wAn" placeholder="Account holder name"/></div><button type="button" class="wide" id="wGo">Send request</button></div>
+      <div class="card"><h2>History</h2>${list(mine.map(w => `<div class="item"><div><b>${inr(w.netAmount)}</b><div class="muted">${esc(w.upiId || w.accountNumber)} · ${when(w.createdAt)}</div></div><div class="r"><span class="pill ${esc(w.status)}">${esc(w.status)}</span></div></div>`), 'No withdrawals yet.')}</div>`);
+    $('wM').onchange = () => { $('wU').hidden = $('wM').value !== 'upi'; $('wBk').hidden = $('wM').value !== 'bank'; };
+    $('wGo').onclick = e => run(e.target, async () => {
+      await guard('wd');
+      const o = owner(), amount = r2(parseFloat($('wA').value)), method = $('wM').value, g = i => $(i).value.trim();
+      if (!(amount >= 100)) throw new Error('Minimum withdrawal amount is ₹100.');
+      const to = method === 'bank' ? { accountNumber: g('wAc'), ifscCode: g('wIf').toUpperCase(), accountHolderName: g('wAn') } : { upiId: g('wUpi'), upiHolderName: g('wUn') };
+      if (Object.values(to).some(x => !x)) throw new Error('Fill all payout details.');
+      if (method === 'upi' && !/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(to.upiId)) throw new Error('Enter a valid UPI ID.');
+      const { plan } = await ownerPlan(), per = { day: DAY, week: 7 * DAY, month: 30 * DAY }[plan.withdrawalPeriod] || 7 * DAY;
+      if ((await byUser('withdrawals', o)).filter(w => w.createdAt >= Date.now() - per && w.status !== 'rejected').length >= plan.withdrawalCount) throw new Error('The owner’s withdrawal limit is reached for this period.');
+      const commission = r2(amount * plan.commissionPercent / 100), total = r2(amount + commission);
+      if (!confirm('Withdraw ' + inr(amount) + ' (total debit ' + inr(total) + ') to ' + (to.upiId || to.accountNumber) + '?')) return;
+      let done = false;
+      await FB.runTransaction(R('users/' + o + '/wallet'), c => { done = false; if (c === null) return c; if ((c.balance || 0) + 1e-9 < total) return; done = true; return Object.assign({}, c, { balance: r2(c.balance - total) }); });
+      if (!done) throw new Error('Insufficient balance.');
+      try {
+        const id = newKey('withdrawals'), [email, name] = await Promise.all([val('users/' + o + '/email'), val('users/' + o + '/displayName')]);
+        await FB.set(R('withdrawals/' + id), Object.assign({ id, userId: o, method, amount: total, netAmount: amount, commission, commissionPercent: plan.commissionPercent, status: 'pending', createdAt: Date.now(), userEmail: email || '', userName: name || '', requestedByStaff: S.code, requestedByName: S.inv.staffName || '' }, to));
+      } catch (err) {
+        await FB.runTransaction(R('users/' + o + '/wallet'), c => c === null ? c : Object.assign({}, c, { balance: r2((c.balance || 0) + total) }));
+        throw err;
+      }
+      await tellOwner('Staff requested a withdrawal', 'requested ' + inr(amount) + ' to ' + (to.upiId || to.accountNumber) + '.');
+      await show('wd'); flash('Withdrawal request sent.', true);
+    });
+  },
+  async export(v) {
+    v('<div class="card"><h2>Export report</h2><p class="muted">Downloads all payments as a CSV file (opens in Excel or Sheets).</p><button type="button" class="wide" id="xGo">Download CSV</button></div>');
+    $('xGo').onclick = e => run(e.target, async () => {
+      await guard('export');
+      const cell = x => { let s = String(x ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+      const rows = [['Order ID', 'Date', 'Amount', 'Status', 'Type', 'Note', 'UTR', 'Test']].concat((await payments()).map(o => [o.orderId, o.createdAt ? new Date(o.createdAt).toLocaleString('en-IN') : '', o.payAmount || o.amount, o.status, o.type, o.remark, o.utr, o.isTest ? 'yes' : '']));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+      a.download = 'raptorpay-report-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); flash('Report downloaded.', true);
+    });
+  },
+  async custom(v) {
+    const [P, u, b] = await Promise.all([ownerPlan(), ownerLook(), val('users/' + owner() + '/checkoutBrand')]), br = b || {}, fx = fxOf(u);
+    const opt = (arr, cur, id, name) => arr.map(x => `<option value="${esc(x[id])}"${x[id] === cur ? ' selected' : ''}>${esc(x[name])}</option>`).join('');
+    const sw = (id, text, on) => `<label class="chk"><input type="checkbox" id="${id}"${on ? ' checked' : ''}/>${text}</label>`;
+    v(`<div class="card"><h2>Checkout branding</h2><input id="cN" maxlength="40" placeholder="Merchant name" value="${esc(br.merchantName)}"/><input id="cI" placeholder="Logo image link (https://…)" value="${esc(String(br.iconUrl || '').startsWith('http') ? br.iconUrl : '')}"/><button type="button" class="wide" id="cB">Save branding</button></div>
+      <div class="card"><h2>Checkout behaviour</h2>${sw('cH', 'Hide UPI app buttons', br.hideIntentUpi)}${sw('cS', 'Show “Secured by RaptorPay” badge', br.showBadge !== false)}<select id="cT">${[5, 10, 15, 20, 30].map(m => `<option value="${m}"${m === (br.timerMin || 15) ? ' selected' : ''}>${m} minute payment timer</option>`).join('')}</select><input id="cR" placeholder="Redirect link after payment (https://…)" value="${esc(br.redirectUrl)}"/><button type="button" class="wide" id="cBh">Save settings</button></div>
+      <div class="card"><h2>Pay page look</h2><label class="muted">Theme</label><select id="cTh">${opt(THEMES.slice(0, P.themeLimit), u.checkoutTheme || 'classic', 'id', 'n')}</select><input id="cCo" type="color" value="${esc(u.checkoutThemeColor || '#2563eb')}" hidden/><label class="muted">Animation</label><select id="cAn">${opt(ANIMS, fx.anim, 'id', 'n')}</select>
+      <label class="muted">Design${P.skinOk ? '' : ' (not in the owner’s plan)'}</label><select id="cSk"${P.skinOk ? '' : ' disabled'}>${opt(SKINS, fx.skin, 'id', 'n')}</select><label class="muted">Font${P.fontOk ? '' : ' (not in the owner’s plan)'}</label><select id="cFo"${P.fontOk ? '' : ' disabled'}>${opt(FONTS, fx.font, 'f', 'n')}</select>${sw('cSo', 'Sound', fx.sound)}${sw('cVo', 'Voice', fx.voice)}${sw('cCf', 'Confetti', fx.confetti)}<button type="button" class="wide" id="cL">Save look</button></div>`);
+    const colour = () => { $('cCo').hidden = $('cTh').value !== 'custom'; }; $('cTh').onchange = colour; colour();
+    const https = x => { if (x && !/^https:\/\/[^\s]+$/i.test(x)) throw new Error('Links must start with https://'); return x; };
+    const brand = async (upd, what) => { await guard('custom'); upd.updatedAt = Date.now(); await FB.update(R('users/' + owner() + '/checkoutBrand'), upd); await tellOwner('Staff changed checkout settings', 'updated ' + what + '.'); flash('Saved.', true); };
+    $('cB').onclick = e => run(e.target, async () => { const upd = { merchantName: $('cN').value.trim().slice(0, 40) }, link = https($('cI').value.trim()); if (link || String(br.iconUrl || '').startsWith('http')) upd.iconUrl = link; await brand(upd, 'branding'); });
+    $('cBh').onclick = e => run(e.target, () => brand({ hideIntentUpi: $('cH').checked, showBadge: $('cS').checked, timerMin: +$('cT').value, redirectUrl: https($('cR').value.trim()) }, 'checkout behaviour'));
+    $('cL').onclick = e => run(e.target, async () => {
+      await guard('custom'); const o = owner(), Q = await ownerPlan(), theme = $('cTh').value, ti = THEMES.findIndex(t => t.id === theme);
+      if (ti < 0 || ti >= Q.themeLimit) throw new Error('This theme needs a higher plan.');
+      const color = theme === 'custom' ? $('cCo').value : '';
+      const look = { anim: $('cAn').value, sound: $('cSo').checked, voice: $('cVo').checked, confetti: $('cCf').checked };
+      if (Q.skinOk) look.skin = $('cSk').value; if (Q.fontOk) look.font = $('cFo').value;
+      const upd = { checkoutTheme: theme, checkoutThemeColor: color, payAnim: look.anim, paySound: look.sound, payVoice: look.voice, payConfetti: look.confetti };
+      if (Q.skinOk) upd.paySkin = look.skin; if (Q.fontOk) upd.payFont = look.font;
+      await FB.update(R('users/' + o), upd);
+      await Promise.all((await byUser('paymentLinks', o)).map(l => FB.update(R('paymentLinks/' + l.id), Object.assign({ theme, themeColor: color }, look))));
+      await tellOwner('Staff changed the pay page look', 'updated theme and effects.'); flash('Saved. All payment links are updated.', true);
+    });
+  },
+  async dev(v) {
+    const o = owner(), [key, mode] = await Promise.all([val('users/' + o + '/apiKey'), val('users/' + o + '/gatewayMode')]), now = mode === 'test' ? 'test' : 'live';
+    v(`<div class="card"><h2>API key</h2>${key ? `<code id="dK">${'•'.repeat(24)}</code><div class="row"><button type="button" class="alt" id="dS">Show</button><button type="button" class="alt" data-copy="${esc(key)}">Copy</button></div>` : '<div class="muted">The owner has not created an API key yet.</div>'}</div>
+      <div class="card"><h2>Gateway mode: <span class="pill ${now === 'live' ? 'success' : ''}">${now.toUpperCase()}</span></h2><button type="button" class="wide" id="dM">Switch to ${now === 'live' ? 'Test' : 'Live'} mode</button></div>`);
+    if (key) $('dS').onclick = () => run($('dS'), async () => { await guard('dev'); $('dK').textContent = key; });
+    $('dM').onclick = e => run(e.target, async () => {
+      await guard('dev'); const next = now === 'live' ? 'test' : 'live';
+      if (!confirm('Switch the whole account to ' + next.toUpperCase() + ' mode?' + (next === 'test' ? ' Customers will not be able to make real payments.' : ''))) return;
+      await FB.update(R('users/' + o), { gatewayMode: next }); await tellOwner('Staff changed gateway mode', 'switched to ' + next + ' mode.'); await show('dev');
+    });
+  },
+  async support(v) {
+    const o = owner(), c = await cfg(), n = String(c.supportWhatsapp || c.supportPhone || '').replace(/\D/g, '');
+    v(`<div class="card"><h2>RaptorPay support chat</h2><div class="chat" id="sB"></div><textarea id="sT" rows="2" maxlength="900" placeholder="Describe the problem…"></textarea><button type="button" class="wide" id="sGo">Send</button><div class="row" style="margin-top:10px">${n ? `<a href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${c.supportEmail ? `<a href="mailto:${esc(c.supportEmail)}">Email</a>` : ''}</div></div>`);
+    S.tabOffs.push(FB.onValue(FB.query(R('supportChats/' + o + '/messages'), FB.limitToLast(100)), s => {
+      const box = $('sB'); if (!box) return; const m = []; s.forEach(x => { m.push(x.val()); });
+      box.innerHTML = list(m.map(x => `<div class="${x.from === 'user' ? 'me' : ''}">${/^data:image\/(jpeg|png|webp);base64,/.test(x.image || '') ? `<img src="${esc(x.image)}" alt="photo">` : ''}${esc(x.text)}<br><small class="muted">${when(x.createdAt)}</small></div>`), 'No messages yet.');
+      box.scrollTop = box.scrollHeight;
+    }, e => flash(why(e))));
+    $('sGo').onclick = e => run(e.target, async () => {
+      await guard('support'); const t = $('sT').value.trim(); if (!t) return;
+      const text = '[Staff: ' + (S.inv.staffName || '') + '] ' + t, at = Date.now(), id = newKey('supportChats/' + o + '/messages');
+      await FB.set(R('supportChats/' + o + '/messages/' + id), { from: 'user', text, image: '', createdAt: at });
+      await FB.update(R('supportIndex/' + o), { lastText: text.slice(0, 80), lastAt: at, lastFrom: 'user', status: 'open' });
+      await FB.runTransaction(R('supportIndex/' + o + '/unreadAdmin'), x => (x || 0) + 1);
+      $('sT').value = '';
+    });
+  }
+};
+
+async function run(btn, fn) { btn.disabled = true; flash(''); try { await fn(); } catch (e) { flash(why(e)); } finally { btn.disabled = false; } }
+function stopTab() { S.tabOffs.forEach(f => { try { f(); } catch (e) {} }); S.tabOffs = []; }
+let turn = 0;
+async function show(tab) {
+  stopTab(); S.tab = tab; const mine = ++turn, code = S.code;
+  const fresh = () => mine === turn && code === S.code && can(tab);
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('view').innerHTML = '<div class="card muted">Loading…</div>';
+  /* a slow reply for an older tab, or one that arrives after access is lost, is never drawn */
+  const draw = html => { if (!fresh()) throw 'stale'; $('view').innerHTML = html; };
+  try { await VIEWS[tab](draw); } catch (e) { if (e !== 'stale' && fresh()) $('view').innerHTML = '<div class="msg">' + esc(why(e)) + '</div>'; }
+}
+function frame() {
+  const i = S.inv, stop = blocked(i), m = S.list[S.code] || {};
+  $('who').hidden = false;
+  $('who').innerHTML = `<div class="muted">You are staff of</div><b>${esc((i && i.ownerName) || m.ownerName)}</b><div class="muted">${esc((i && i.staffName) || '')} · ${esc((i && i.role) || m.role)} · ${esc(S.code)}</div>`;
+  const tabs = stop ? [] : TABS.filter(t => can(t[0]));
+  $('tabs').innerHTML = tabs.map(t => `<button type="button" data-tab="${t[0]}">${t[1]}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { flash(''); show(b.dataset.tab); });
+  if (!tabs.length) { stopTab(); turn++; $('view').innerHTML = '<div class="msg">' + esc(stop || 'The owner has not given you any permission yet.') + '</div>'; return; }
+  show(tabs.some(t => t[0] === S.tab) ? S.tab : tabs[0][0]);
+}
+function open(code) {
+  S.offs.forEach(f => f()); S.offs = []; stopTab(); turn++; S.code = code; S.inv = null; S.tab = null; $('tabs').innerHTML = ''; $('view').innerHTML = '';
+  let last = null;
+  S.offs.push(FB.onValue(R('staffInvites/' + code), async s => {
+    let i = s.exists() ? s.val() : null;
+    if (i) { const j = await val('staffJoins/' + code).catch(() => null); if (!j || j.uid !== S.me.uid) i = null; }
+    if (S.code !== code) return;
+    S.inv = i; const sig = JSON.stringify(i && [i.status, i.perms, i.expiresAt, i.role, i.dailyLinks, i.staffName]);
+    if (sig !== last) { last = sig; frame(); }
+  }, e => { S.inv = null; frame(); flash(why(e)); }));
+}
+async function loadMine(prefer) {
+  S.list = (await val('users/' + S.me.uid + '/staffOf')) || {};
+  const codes = Object.keys(S.list), pick = $('pick');
+  pick.hidden = codes.length < 2;
+  pick.innerHTML = codes.map(c => `<option value="${esc(c)}">${esc(S.list[c].ownerName)} (${esc(c)})</option>`).join('');
+  if (!codes.length) { $('who').hidden = true; $('view').innerHTML = '<div class="card">You have not joined as staff yet. Enter the code and PIN you received.</div>'; return; }
+  const c = codes.includes(prefer) ? prefer : codes[0]; pick.value = c; open(c);
+}
+$('pick').onchange = () => { flash(''); open($('pick').value); };
+
+$('jGo').onclick = e => run(e.target, async () => {
+  const u = S.me; let code = $('jCode').value.trim().toUpperCase().replace(/\s/g, ''); if (code && !code.startsWith('QPS-')) code = 'QPS-' + code;
+  const pin = $('jPin').value.trim();
+  if (!/^QPS-[A-Z0-9]{6}$/.test(code)) throw new Error('Enter a valid staff code, like QPS-ABC234.');
+  if (!/^\d{6}$/.test(pin)) throw new Error('Enter the 6-digit PIN.');
+  if (!(await val('users/' + u.uid + '/createdAt'))) throw new Error('Open the main RaptorPay app once with this account, then come back.');
+  const inv = await val('staffInvites/' + code);
+  if (!inv) throw new Error('Code not found. Check it, or ask the owner to open their Staff page once.');
+  if (inv.ownerUid === u.uid) throw new Error('This is your own staff code.');
+  if (blocked(inv)) throw new Error(blocked(inv));
+  const h = await sha(pin + inv.salt);
+  const sec = await val('staffSecrets/' + code).catch(() => null);
+  if (sec && sec.pinHash !== h) throw new Error('Wrong PIN.');
+  const old = await val('staffJoins/' + code).catch(() => null);
+  if (old && old.uid !== u.uid) throw new Error('This code is already used by another account.');
+  const at = old ? old.at : Date.now();
+  if (!old) { try { await FB.set(R('staffJoins/' + code), { uid: u.uid, name: String(u.displayName || u.email || 'RaptorPay user').slice(0, 60), h, at }); } catch (er) { throw new Error('Wrong PIN, or this code is already used.'); } }
+  await FB.set(R('users/' + u.uid + '/staffOf/' + code), { ownerUid: inv.ownerUid, ownerName: inv.ownerName, role: inv.role, joinedAt: at });
+  const id = 'staffme_' + code;
+  await FB.set(R('notifications/' + u.uid + '/' + id), { id, type: 'general', title: 'You are now staff 🎉', message: 'You joined ' + inv.ownerName + ' as ' + inv.role + ' staff (' + code + ').', isRead: false, createdAt: Date.now() }).catch(() => {});
+  $('jCode').value = ''; $('jPin').value = ''; await loadMine(code); flash('You are now staff of ' + inv.ownerName + '.', true);
+});
+
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]'); if (!c) return;
+  try { if (S.tab === 'dev') await guard('dev'); await navigator.clipboard.writeText(c.dataset.copy); flash('Copied.', true); } catch (er) { flash('Could not copy: ' + why(er)); }
+});
+const signErr = e => flash(/invalid-credential|wrong-password|user-not-found|invalid-email|missing-password/.test(e.code || '') ? 'Wrong email or password.' : why(e));
+$('google').onclick = () => FB.google().catch(signErr);
+$('emailGo').onclick = () => FB.email($('email').value.trim(), $('pass').value).catch(signErr);
+$('pass').onkeydown = e => { if (e.key === 'Enter') $('emailGo').click(); };
+$('logout').onclick = () => FB.signOut();
+
+FB.onAuth(u => {
+  S.offs.forEach(f => f()); S.offs = []; stopTab(); turn++;
+  Object.assign(S, { me: u, list: {}, code: null, inv: null, tab: null });
+  ['view', 'tabs', 'who', 'pick'].forEach(i => { $(i).innerHTML = ''; }); $('pass').value = ''; flash('');
+  $('boot').hidden = true; $('login').hidden = !!u; $('app').hidden = !u; $('logout').hidden = !u;
+  if (u) loadMine().catch(e => flash(why(e)));
+});
+</script>
+</body>
+</html>
