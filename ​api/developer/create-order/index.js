@@ -30,13 +30,20 @@ module.exports = function handler(req, res) {
   }
 
   const orderId = 'RP_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7).toUpperCase();
-  const paymentUrl =
-    'https://raptorpay.vercel.app/pay?orderId=' +
-    encodeURIComponent(orderId) +
-    '&amount=' +
-    encodeURIComponent(amount) +
-    '&title=' +
-    encodeURIComponent(title);
+  const useWallet = Boolean(body.use_wallet);
+  const paymentUrl = useWallet
+    ? 'https://raptorpay.vercel.app/wallet?orderId=' +
+      encodeURIComponent(orderId) +
+      '&amount=' +
+      encodeURIComponent(amount) +
+      '&title=' +
+      encodeURIComponent(title)
+    : 'https://raptorpay.vercel.app/pay?orderId=' +
+      encodeURIComponent(orderId) +
+      '&amount=' +
+      encodeURIComponent(amount) +
+      '&title=' +
+      encodeURIComponent(title);
 
   return res.status(200).json({
     success: true,
