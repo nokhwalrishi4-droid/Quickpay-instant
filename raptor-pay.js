@@ -5,7 +5,7 @@ function popup(q,done,closed){
  q.app=app;q.origin=location.origin;
  var w=window.open(base+'?'+new URLSearchParams(q),'raptorpay','width=420,height=680');
  if(!w){alert('Please allow popups');return}
- function on(e){if(e.source!==w||e.origin!==new URL(base).origin||!e.data||e.data.source!=='raptorpay')return;removeEventListener('message',on);clearInterval(t);done(e.data)}
+ function on(e){if(e.source!==w||e.origin!==new URL(base).origin||!e.data||e.data.source!=='raptorpay')return;removeEventListener('message',on);clearInterval(t);done(e.data);w.close();window.focus();if(closed)closed()}
  addEventListener('message',on);
  var t=setInterval(function(){if(w.closed){clearInterval(t);removeEventListener('message',on);if(closed)closed()}},800)}
 window.RaptorPay={
